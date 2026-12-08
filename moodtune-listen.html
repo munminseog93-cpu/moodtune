@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#1B0E0B">
+<title>무드튠 · 3초 퀴즈</title>
+<style>
+:root{
+  --bg:#1B0E0B; --ink:#FFF3EA; --muted:#E6C4B6; --hl:#FFD56E;
+  --accent:#FF6A4D; --accent-rgb:255,106,77; --glow-rgb:200,50,30; --tint:#FFD9CF;
+  --on-accent:#1E0A08;
+  --surface:rgba(255,255,255,.08); --surface-2:rgba(255,255,255,.14);
+  --ok:#B6F0C8; --warn:#FFD56E; --err:#FFB3A8;
+  --font:"Pretendard Variable","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scrollbar-color:rgba(255,255,255,.28) transparent}
+body{
+  margin:0; min-height:100vh; color:var(--ink); font:16px/1.55 var(--font); -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(900px 620px at 10% -10%, rgba(var(--glow-rgb),.62), transparent 62%),
+    radial-gradient(820px 620px at 100% 104%, rgba(var(--accent-rgb),.24), transparent 64%),
+    var(--bg);
+  background-attachment:fixed;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.2; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .92  0 0 0 0 .84  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+::selection{background:var(--accent); color:var(--on-accent)}
+a{color:var(--hl)}
+button{font:inherit; color:inherit; cursor:pointer}
+:focus-visible{outline:3px solid var(--hl); outline-offset:3px; border-radius:12px}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+
+.app{position:relative; z-index:1; max-width:820px; margin:0 auto; padding:0 24px 56px}
+.top{display:flex; align-items:center; justify-content:space-between; padding:22px 0 8px}
+.brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.2rem; letter-spacing:-.02em; color:var(--ink); text-decoration:none; background:none; border:0; padding:0}
+.brand .dot{width:12px; height:12px; border-radius:50%; background:var(--accent)}
+.brand small{font-weight:600; font-size:.95rem; color:var(--muted); margin-left:2px}
+
+.pill{height:42px; padding:0 20px; border:0; border-radius:999px; background:var(--surface); font-weight:700; transition:background .15s}
+.pill:hover{background:var(--surface-2)}
+.btn{height:54px; padding:0 32px; border:0; border-radius:999px; background:var(--accent); color:var(--on-accent); font-weight:800; font-size:1.05rem; letter-spacing:-.01em; transition:filter .15s, transform .08s}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4; cursor:not-allowed; filter:none; transform:none}
+.btn-ghost{background:var(--surface-2); color:var(--ink)}
+.btn.sm{height:44px; padding:0 22px; font-size:.95rem}
+
+h1,h2,h3,p{margin:0}
+.hl{color:var(--hl); font-size:clamp(2.3rem,6.6vw,4rem); line-height:1.08; letter-spacing:-.035em; font-weight:800; text-wrap:balance}
+.sub{max-width:36em; color:var(--ink); font-size:1.08rem; text-wrap:pretty}
+.sub b{color:var(--hl)}
+
+.start{display:flex; flex-direction:column; align-items:center; text-align:center; gap:28px; padding-top:34px}
+
+.flow{display:grid; grid-template-columns:repeat(4,1fr); gap:26px; width:100%; margin:4px 0}
+.step{position:relative; text-align:left; padding:16px 16px 18px; border-radius:20px; display:flex; flex-direction:column; gap:4px}
+.step b{font-size:1.05rem; letter-spacing:-.02em}
+.step span{font-size:.92rem; color:var(--ink); opacity:.92; line-height:1.4}
+.step:not(:last-child)::after{content:""; position:absolute; right:-17px; top:50%; width:11px; height:11px; border-top:3px solid var(--muted); border-right:3px solid var(--muted); transform:translateY(-50%) rotate(45deg); border-radius:2px}
+.s1{background:rgba(255,213,110,.17)} .s1 b{color:var(--hl)}
+.s2{background:rgba(255,106,77,.2)} .s2 b{color:#FFB09E}
+.s3{background:rgba(242,116,159,.2)} .s3 b{color:#FFB3CC}
+.s4{background:rgba(255,243,234,.14)} .s4 b{color:var(--ink)}
+
+.rounds{display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center; border:0; padding:0; margin:0}
+.rounds .lab{color:var(--muted); font-weight:700}
+.rounds label{position:relative}
+.rounds input{position:absolute; opacity:0; inset:0; cursor:pointer}
+.rounds span.chip{display:inline-flex; align-items:center; height:42px; padding:0 20px; border-radius:999px; background:var(--surface); font-weight:700}
+.rounds input:checked + span.chip{background:var(--accent); color:var(--on-accent)}
+.rounds input:focus-visible + span.chip{outline:3px solid var(--hl); outline-offset:3px}
+.cost{color:var(--muted); font-size:.95rem; max-width:34em}
+.btn.big{height:62px; padding:0 54px; font-size:1.2rem}
+
+.keybox{width:100%; max-width:560px; text-align:left; background:rgba(0,0,0,.24); border-radius:24px; padding:24px; display:flex; flex-direction:column; gap:14px}
+.keybox h2{font-size:1.2rem; letter-spacing:-.02em; color:var(--hl)}
+.keybox p{color:var(--ink); font-size:.95rem}
+.keybox .note{color:var(--muted); font-size:.9rem}
+.keybox .row{display:flex; gap:10px; flex-wrap:wrap}
+
+.askpill{display:flex; align-items:center; gap:8px; padding:6px 6px 6px 26px; border-radius:999px; background:var(--surface); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); transition:box-shadow .15s}
+.askpill:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.askpill input{flex:1; min-width:0; height:54px; border:0; background:transparent; color:var(--ink); font:inherit; font-size:1.2rem; caret-color:var(--accent); outline:none}
+.askpill input::placeholder{color:rgba(230,196,182,.75)}
+.askpill .btn{height:50px; padding:0 28px; flex:none}
+.askpill.small input{font-size:1rem; height:48px}
+
+.msg{font-weight:600; font-size:.95rem; min-height:1.4em}
+.msg.ok{color:var(--ok)} .msg.warn{color:var(--warn)} .msg.err{color:var(--err)}
+
+.meter{display:flex; align-items:center; gap:16px; padding-top:14px}
+.segs{flex:1; display:flex; gap:6px}
+.seg{flex:1; height:7px; border-radius:4px; background:rgba(255,255,255,.18)}
+.seg.done{background:var(--accent)} .seg.now{background:var(--tint)}
+.meter .txt{font-weight:700; white-space:nowrap; color:var(--ink)}
+.meter .txt em{font-style:normal; color:var(--hl)}
+
+.play{display:flex; flex-direction:column; gap:22px; padding-top:30px}
+.song{font-size:clamp(2.4rem,8vw,4.8rem); line-height:1.02; letter-spacing:-.04em; font-weight:800; text-wrap:balance; overflow-wrap:anywhere}
+.artist{font-size:1.3rem; font-weight:700; color:var(--tint); margin-top:-8px}
+.ask{color:var(--ink); max-width:38em}
+.hint{color:var(--hl); font-weight:700; font-size:.95rem}
+.tries{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:.95rem; flex-wrap:wrap}
+.tries .dots{display:inline-flex; gap:6px}
+.tries i{width:11px; height:11px; border-radius:50%; background:var(--accent)}
+.tries i.used{background:rgba(255,255,255,.22)}
+
+.result{display:grid; grid-template-columns:176px 1fr; gap:22px; align-items:center; padding:16px; border-radius:28px; background:rgba(0,0,0,.26); animation:rise .32s cubic-bezier(.16,1,.3,1)}
+.result.ok{box-shadow:0 0 0 3px var(--accent); animation:rise .32s cubic-bezier(.16,1,.3,1), pulse 1.2s ease-out .1s}
+.cover{width:176px; height:176px; border-radius:20px; object-fit:cover; background:var(--surface-2); display:block}
+.rbody{display:flex; flex-direction:column; gap:6px; min-width:0}
+.said{color:var(--muted); font-weight:600; font-size:.95rem}
+.said b{color:var(--hl)}
+.rtitle{font-size:1.35rem; line-height:1.25; letter-spacing:-.02em; font-weight:800; overflow-wrap:anywhere}
+.rchan{color:var(--muted); font-size:.95rem}
+.verdict{display:inline-flex; align-self:flex-start; margin-top:8px; padding:7px 16px; border-radius:999px; font-weight:800; background:var(--surface-2)}
+.result.ok .verdict{background:var(--accent); color:var(--on-accent)}
+@keyframes rise{from{opacity:0; transform:translateY(14px) scale(.985)} to{opacity:1; transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 3px var(--accent), 0 0 0 3px rgba(var(--accent-rgb),.55)} 100%{box-shadow:0 0 0 3px var(--accent), 0 0 0 22px rgba(var(--accent-rgb),0)}}
+
+.skeleton{display:grid; grid-template-columns:176px 1fr; gap:22px; padding:16px; border-radius:28px; background:rgba(0,0,0,.2)}
+.skeleton .a,.skeleton .b,.skeleton .c{border-radius:16px; background:linear-gradient(100deg,rgba(255,255,255,.07) 30%,rgba(255,255,255,.17) 50%,rgba(255,255,255,.07) 70%); background-size:240% 100%; animation:shimmer 1.2s linear infinite}
+.skeleton .a{width:176px; height:176px; border-radius:20px}
+.skeleton .col{display:flex; flex-direction:column; gap:12px; justify-content:center}
+.skeleton .b{height:26px; width:80%} .skeleton .c{height:16px; width:46%}
+@keyframes shimmer{from{background-position:120% 0} to{background-position:-120% 0}}
+
+.reveal{background:rgba(0,0,0,.26); border-radius:24px; padding:20px 22px; display:flex; flex-direction:column; gap:6px}
+.reveal b{font-size:1.2rem; letter-spacing:-.02em; color:var(--hl)}
+.reveal .skip{color:var(--muted); font-size:.95rem}
+.actions{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+
+.log{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.log li{display:flex; align-items:center; gap:14px; padding:10px 14px; border-radius:18px; background:var(--surface)}
+.log img{width:46px; height:46px; border-radius:11px; object-fit:cover; flex:none}
+.log .w{font-weight:800; color:var(--hl)}
+.log .t{color:var(--ink); font-size:.95rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.log .x{margin-left:auto; color:var(--muted); font-size:.9rem; white-space:nowrap}
+.logh{font-size:1rem; font-weight:800; color:var(--muted); margin-bottom:-6px}
+
+.end{display:flex; flex-direction:column; gap:26px; padding-top:34px}
+.big-score{font-size:clamp(4.5rem,16vw,8.5rem); line-height:.95; font-weight:800; letter-spacing:-.05em; color:var(--hl)}
+.big-score small{font-size:.38em; color:var(--muted); letter-spacing:-.02em; margin-left:6px}
+.rank{font-size:1.4rem; font-weight:800; letter-spacing:-.02em}
+.tbl{width:100%; border-collapse:separate; border-spacing:0 8px}
+.tbl th{text-align:left; color:var(--muted); font-weight:700; font-size:.92rem; padding:0 14px}
+.tbl td{background:var(--surface); padding:13px 14px; vertical-align:top}
+.tbl td:first-child{border-radius:16px 0 0 16px} .tbl td:last-child{border-radius:0 16px 16px 0; text-align:right; white-space:nowrap; font-weight:800}
+.tbl .sn{font-weight:800} .tbl .sa{color:var(--muted); font-size:.92rem}
+.tbl .words{color:var(--hl); font-weight:700}
+.tbl .pts.ok{color:var(--ok)} .tbl .pts.no{color:var(--muted)}
+
+.set{display:flex; flex-direction:column; gap:22px; padding-top:34px; align-items:flex-start}
+.set .keybox{max-width:640px}
+.foot{position:relative; z-index:1; max-width:820px; margin:0 auto; padding:0 24px 40px; color:var(--muted); font-size:.9rem}
+
+@media (max-width:720px){
+  .app{padding:0 16px 48px}
+  .foot{padding:0 16px 32px}
+  .flow{grid-template-columns:1fr; gap:22px}
+  .step:not(:last-child)::after{right:auto; left:50%; top:auto; bottom:-17px; transform:translateX(-50%) rotate(135deg)}
+  .result,.skeleton{grid-template-columns:104px 1fr; gap:14px; padding:12px; border-radius:22px}
+  .cover,.skeleton .a{width:104px; height:104px; border-radius:14px}
+  .rtitle{font-size:1.1rem}
+  .askpill{padding-left:18px}
+  .askpill .btn{padding:0 20px}
+  .btn.big{width:100%}
+  .log .x{display:none}
+  .tbl .sa{display:block}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important; transition:none!important}
+}
+
+.listen{display:flex; flex-direction:column; align-items:center; gap:14px; padding:26px 0 6px}
+.play-btn{width:168px; height:168px; border-radius:50%; border:0; background:var(--accent); color:var(--on-accent); font-weight:800; font-size:1.15rem; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; transition:transform .12s, filter .15s; box-shadow:0 0 0 10px rgba(var(--accent-rgb),.18)}
+.play-btn:hover:not(:disabled){filter:brightness(1.07); transform:scale(1.03)}
+.play-btn:disabled{opacity:.45; cursor:not-allowed}
+.play-btn svg{width:44px; height:44px}
+.play-btn.on{animation:beat 1s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 22px rgba(var(--accent-rgb),.05)}}
+.clipbar{width:min(360px,100%); height:8px; border-radius:4px; background:rgba(255,255,255,.18); overflow:hidden}
+.clipbar i{display:block; height:100%; width:0; background:var(--tint)}
+.listen .small{color:var(--muted); font-size:.95rem}
+.choices{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.choice{min-height:60px; padding:10px 18px; border:0; border-radius:20px; background:var(--surface-2); font-weight:700; font-size:1.05rem; text-align:left; transition:background .15s}
+.choice:hover:not(:disabled){background:rgba(255,255,255,.22)}
+.choice:disabled{opacity:.4; text-decoration:line-through; cursor:not-allowed}
+.notice{background:rgba(255,213,110,.16); border-radius:20px; padding:16px 20px; color:var(--ink); max-width:560px; text-align:left; font-size:.95rem}
+.notice b{color:var(--hl)}
+.hint{color:var(--hl); font-weight:700; font-size:.95rem}
+.who{font-size:1.3rem; font-weight:700; color:var(--tint)}
+.mystery{font-size:clamp(2.2rem,7vw,4rem); line-height:1.05; letter-spacing:-.04em; font-weight:800}
+.rounds+.rounds{margin-top:-8px}
+@media (max-width:720px){.choices{grid-template-columns:1fr}.play-btn{width:148px;height:148px}}
+</style></head>
+<body>
+<noscript><p style="position:relative;z-index:1;padding:24px">이 게임은 자바스크립트가 필요해요.</p></noscript>
+<div class="app"><header class="top"><button class="brand" id="home" type="button"><span class="dot"></span>무드튠 <small>3초 퀴즈</small></button><button class="pill" id="gear" type="button">설정</button></header><main id="view"></main></div>
+<footer class="foot" id="foot"></footer><div class="sr" id="live" aria-live="polite"></div>
+<div style="position:fixed;left:-9999px;top:0;width:200px;height:200px" aria-hidden="true"><div id="yt"></div></div>
+<script>
+(() => {
+'use strict';
+const SONGS = [
+  {t:'봄날', a:'BTS', tk:['봄날','springday'], ak:['bts','방탄소년단']},
+  {t:'Dynamite', a:'BTS', tk:['dynamite'], ak:['bts','방탄소년단']},
+  {t:'밤편지', a:'아이유', tk:['밤편지','throughthenight'], ak:['아이유','iu']},
+  {t:'라일락', a:'아이유', tk:['라일락','lilac'], ak:['아이유','iu']},
+  {t:'좋은 날', a:'아이유', tk:['좋은날','goodday'], ak:['아이유','iu']},
+  {t:'에잇', a:'아이유', tk:['에잇','eight'], ak:['아이유','iu']},
+  {t:'Hype Boy', a:'NewJeans', tk:['hypeboy'], ak:['newjeans','뉴진스']},
+  {t:'Ditto', a:'NewJeans', tk:['ditto'], ak:['newjeans','뉴진스']},
+  {t:'Super Shy', a:'NewJeans', tk:['supershy'], ak:['newjeans','뉴진스']},
+  {t:'LOVE DIVE', a:'IVE', tk:['lovedive'], ak:['ive','아이브']},
+  {t:'비밀번호 486', a:'윤하', tk:['비밀번호486','password486'], ak:['윤하','younha']},
+  {t:'사건의 지평선', a:'윤하', tk:['사건의지평선','eventhorizon'], ak:['윤하','younha']},
+  {t:'신호등', a:'이무진', tk:['신호등','trafficlight'], ak:['이무진','leemujin']},
+  {t:'눈의 꽃', a:'박효신', tk:['눈의꽃','snowflower'], ak:['박효신','parkhyoshin']},
+  {t:'Gee', a:'소녀시대', tk:['gee'], ak:['소녀시대','snsd','girlsgeneration']},
+  {t:'강남스타일', a:'싸이(PSY)', tk:['강남스타일','gangnamstyle'], ak:['psy','싸이']},
+  {t:'Cheer Up', a:'TWICE', tk:['cheerup'], ak:['twice','트와이스']},
+  {t:'Next Level', a:'aespa', tk:['nextlevel'], ak:['aespa','에스파']},
+  {t:'아로하', a:'조정석', tk:['아로하','aloha'], ak:['조정석']},
+  {t:'Shape of You', a:'Ed Sheeran', tk:['shapeofyou'], ak:['edsheeran']},
+  {t:'Perfect', a:'Ed Sheeran', tk:['perfect'], ak:['edsheeran']},
+  {t:'Thinking Out Loud', a:'Ed Sheeran', tk:['thinkingoutloud'], ak:['edsheeran']},
+  {t:'Blinding Lights', a:'The Weeknd', tk:['blindinglights'], ak:['theweeknd','weeknd']},
+  {t:'Rolling in the Deep', a:'Adele', tk:['rollinginthedeep'], ak:['adele']},
+  {t:'Someone Like You', a:'Adele', tk:['someonelikeyou'], ak:['adele']},
+  {t:'Hello', a:'Adele', tk:['hello'], ak:['adele']},
+  {t:'Bohemian Rhapsody', a:'Queen', tk:['bohemianrhapsody'], ak:['queen']},
+  {t:'Viva La Vida', a:'Coldplay', tk:['vivalavida'], ak:['coldplay']},
+  {t:'Yellow', a:'Coldplay', tk:['yellow'], ak:['coldplay']},
+  {t:'Fix You', a:'Coldplay', tk:['fixyou'], ak:['coldplay']},
+  {t:'Counting Stars', a:'OneRepublic', tk:['countingstars'], ak:['onerepublic']},
+  {t:'Believer', a:'Imagine Dragons', tk:['believer'], ak:['imaginedragons']},
+  {t:'Havana', a:'Camila Cabello', tk:['havana'], ak:['camilacabello']},
+  {t:'Despacito', a:'Luis Fonsi', tk:['despacito'], ak:['luisfonsi']},
+  {t:'Happy', a:'Pharrell Williams', tk:['happy'], ak:['pharrell']},
+  {t:'Let Her Go', a:'Passenger', tk:['lethergo'], ak:['passenger']},
+  {t:'Dance Monkey', a:'Tones and I', tk:['dancemonkey'], ak:['tonesandi']},
+  {t:'bad guy', a:'Billie Eilish', tk:['badguy'], ak:['billieeilish']},
+  {t:'As It Was', a:'Harry Styles', tk:['asitwas'], ak:['harrystyles']},
+  {t:'Shallow', a:'Lady Gaga', tk:['shallow'], ak:['ladygaga']},
+  {t:'See You Again', a:'Wiz Khalifa', tk:['seeyouagain'], ak:['wizkhalifa']},
+  {t:'In the End', a:'Linkin Park', tk:['intheend'], ak:['linkinpark']},
+  {t:'Billie Jean', a:'Michael Jackson', tk:['billiejean'], ak:['michaeljackson']},
+  {t:'Hotel California', a:'Eagles', tk:['hotelcalifornia'], ak:['eagles']},
+  {t:'Imagine', a:'John Lennon', tk:['imagine'], ak:['johnlennon']},
+  {t:'Take Me Home, Country Roads', a:'John Denver', tk:['countryroads'], ak:['johndenver']},
+  {t:'Uptown Funk', a:'Mark Ronson ft. Bruno Mars', tk:['uptownfunk'], ak:['markronson','brunomars']},
+  {t:'Seven Nation Army', a:'The White Stripes', tk:['sevennationarmy'], ak:['whitestripes']}
+];
+const PALS = [
+  {accent:'#FF6A4D', rgb:'255,106,77', glow:'200,50,30',  tint:'#FFD9CF', on:'#1E0A08'},
+  {accent:'#F2749F', rgb:'242,116,159', glow:'184,40,92', tint:'#FFD6E6', on:'#1E0A12'},
+  {accent:'#FFB347', rgb:'255,179,71', glow:'194,106,16', tint:'#FFE9C2', on:'#1E1004'},
+  {accent:'#FF9A7A', rgb:'255,154,122', glow:'184,69,46', tint:'#FFE0D4', on:'#1E0B06'},
+  {accent:'#E8526A', rgb:'232,82,106', glow:'156,29,59',  tint:'#FFD3DB', on:'#1E0A0D'}
+];
+const KO = {"Dynamite": "다이너마이트", "Hype Boy": "하입보이,하이프보이", "Ditto": "디토", "Super Shy": "슈퍼샤이", "LOVE DIVE": "러브다이브", "Gee": "지", "Cheer Up": "치어업", "Next Level": "넥스트레벨", "Shape of You": "쉐이프오브유,셰이프오브유", "Perfect": "퍼펙트", "Thinking Out Loud": "띵킹아웃라우드,씽킹아웃라우드", "Blinding Lights": "블라인딩라이트", "Rolling in the Deep": "롤링인더딥", "Someone Like You": "썸원라이크유,섬원라이크유", "Hello": "헬로", "Bohemian Rhapsody": "보헤미안랩소디", "Viva La Vida": "비바라비다", "Yellow": "옐로우,옐로", "Fix You": "픽스유", "Counting Stars": "카운팅스타", "Believer": "빌리버", "Havana": "하바나", "Despacito": "데스파시토", "Happy": "해피", "Let Her Go": "렛허고", "Dance Monkey": "댄스몽키", "bad guy": "배드가이", "As It Was": "애즈잇워즈", "Shallow": "쉘로우,샬로우", "See You Again": "씨유어게인", "In the End": "인디엔드", "Billie Jean": "빌리진", "Hotel California": "호텔캘리포니아", "Imagine": "이매진", "Take Me Home, Country Roads": "컨트리로드,테이크미홈컨트리로드", "Uptown Funk": "업타운펑크", "Seven Nation Army": "세븐네이션아미"};
+
+const EASY = ['봄날','Dynamite','밤편지','라일락','좋은 날','Hype Boy','Ditto','신호등','Gee','강남스타일','Cheer Up','Shape of You','Perfect','Hello','Happy','Despacito','Yellow','Believer','Bohemian Rhapsody','Viva La Vida','LOVE DIVE','Super Shy'];
+const LEVELS = {
+  easy:{name:'쉬움', desc:'5초 · 보기 4개 · 4번 듣기', clip:5, listens:4, choice:true, artist:true},
+  normal:{name:'보통', desc:'3초 · 직접 입력 · 3번 듣기', clip:3, listens:3, choice:false, artist:true},
+  hard:{name:'어려움', desc:'1.5초 · 가수 숨김 · 2번 듣기', clip:1.5, listens:2, choice:false, artist:false}
+};
+const POINTS = [3, 2, 1], MAX_TRIES = 3;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const decode = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+const norm = s => String(s || '').toLowerCase().normalize('NFKC').replace(/[^0-9a-zㄱ-ㆎ가-힣]/g, '');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k, f){ try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k){ try { localStorage.removeItem(k); } catch (e) {} }
+};
+const KEY_STORE = 'moodtune-game:key', USE_STORE = 'moodtune-listen:usage';
+const ptDate = () => { try { return new Intl.DateTimeFormat('en-CA', {timeZone:'America/Los_Angeles'}).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+const usage = () => { const u = store.get(USE_STORE, null); return u && u.d === ptDate() ? u : {d:ptDate(), n:0}; };
+const bump = n => { const u = usage(); u.n += n; store.set(USE_STORE, u); };
+const maskKey = k => k ? k.slice(0, 4) + '…' + k.slice(-4) : '';
+const IS_FILE = location.protocol === 'file:';
+
+SONGS.forEach(s => { s.keys = Array.from(new Set([s.t].concat(s.tk, (KO[s.t] || '').split(',').filter(Boolean)))).map(norm).filter(Boolean); });
+
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let p = Array.from({length:n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[n];
+}
+function isCorrect(guess, song) {
+  const g = norm(guess); if (g.length < 2) return false;
+  return song.keys.some(k => g === k || (k.length >= 5 && lev(g, k) <= 1) || (k.length >= 8 && lev(g, k) <= 2) || (g.length >= 3 && k.length >= 3 && g.includes(k) && g.length <= k.length + 6));
+}
+
+const S = {
+  screen:'start', back:'start', key: store.get(KEY_STORE, '') || '',
+  rounds: store.get('moodtune-listen:rounds', 5), level: store.get('moodtune-listen:level', 'normal'),
+  order:[], r:0, score:0, cur:null, results:[], keyMsg:null, keyDraft:'', copied:false, spare:[]
+};
+if (!S.key) { const m = store.get('moodtune-storage::moodtune-v5', null); if (m && typeof m.ytKey === 'string' && /^AIza/.test(m.ytKey)) S.key = m.ytKey; }
+const L = () => LEVELS[S.level];
+
+async function yt(path, params, key = S.key) {
+  const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
+  Object.entries(Object.assign({}, params, {key})).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u.toString());
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || d.error) { const e = new Error((d.error && d.error.message) || ('HTTP ' + r.status)); e.reason = d.error && d.error.errors && d.error.errors[0] && d.error.errors[0].reason; throw e; }
+  return d;
+}
+function friendly(e) {
+  const m = String(e && e.message || e);
+  if (e && e.reason === 'quotaExceeded') return '오늘 쓸 수 있는 검색 횟수를 다 썼어. 한국 시간 오후 4~5시쯤 초기화돼.';
+  if (/API key not valid|keyInvalid/i.test(m + (e && e.reason))) return '키가 올바르지 않대. 설정에서 키를 다시 붙여넣어줘.';
+  if (/has not been used|disabled|accessNotConfigured/i.test(m)) return '이 키의 프로젝트에서 YouTube Data API v3가 꺼져 있어. 구글 콘솔에서 "사용"을 눌러줘.';
+  if (/referer|blocked/i.test(m)) return '이 키에 사용 제한이 걸려 있어. 구글 콘솔에서 웹사이트 제한을 풀어줘.';
+  if (/Failed to fetch|Load failed|NetworkError/i.test(m)) return '구글에 연결하지 못했어. 인터넷이 막힌 곳이면 안 돼. Chrome·Edge·Safari에서 직접 열어줘.';
+  return '불러오기에 실패했어: ' + m;
+}
+const isoSec = d => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
+
+/* ---------- 유튜브 플레이어 ---------- */
+let player = null, apiP = null, ytState = {onPlaying:null, onError:null};
+function loadApi() {
+  if (apiP) return apiP;
+  apiP = new Promise((res, rej) => {
+    if (window.YT && window.YT.Player) return res();
+    window.onYouTubeIframeAPIReady = res;
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { apiP = null; rej(new Error('Failed to fetch')); };
+    document.head.appendChild(s);
+    setTimeout(() => rej(new Error('Failed to fetch')), 12000);
+  });
+  return apiP;
+}
+async function getPlayer() {
+  await loadApi();
+  if (player) return player;
+  await new Promise(res => {
+    player = new YT.Player('yt', {
+      width:'200', height:'200', playerVars:{playsinline:1, controls:0, disablekb:1, fs:0, rel:0, iv_load_policy:3, origin: IS_FILE ? undefined : location.origin},
+      events:{ onReady:res,
+        onStateChange:e => { if (e.data === 1 && ytState.onPlaying) { const f = ytState.onPlaying; ytState.onPlaying = null; f(); } },
+        onError:e => { if (ytState.onError) ytState.onError(e.data); } }
+    });
+  });
+  return player;
+}
+
+/* ---------- 화면 ---------- */
+const PALS_N = PALS.length;
+function applyPal(p) { const r = document.documentElement.style; r.setProperty('--accent', p.accent); r.setProperty('--accent-rgb', p.rgb); r.setProperty('--glow-rgb', p.glow); r.setProperty('--tint', p.tint); r.setProperty('--on-accent', p.on); }
+function pal(song) { let h = 0; for (const ch of song.t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALS[h % PALS_N]; }
+
+function keyPanel() {
+  const m = S.keyMsg;
+  return `
+  <form class="keybox" id="keyForm" autocomplete="off">
+    <h2>유튜브 키 연결</h2>
+    <p>곡을 찾아 재생하려면 YouTube Data API v3 키가 필요해. 키는 이 브라우저에만 저장돼. 한 단어 게임에서 저장한 키도 그대로 써져.</p>
+    <div class="askpill small"><input id="keyIn" name="k" type="text" value="${esc(S.keyDraft)}" placeholder="${S.key ? '저장된 키 ' + esc(maskKey(S.key)) : 'AIza로 시작하는 키'}" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="유튜브 API 키"></div>
+    <div class="row"><button type="button" class="btn btn-ghost sm" data-act="testkey">키 테스트</button><button type="submit" class="btn sm">저장</button>${S.key ? '<button type="button" class="btn btn-ghost sm" data-act="clearkey">키 지우기</button>' : ''}</div>
+    <p class="msg ${m ? m.t : ''}" role="status">${m ? esc(m.m) : (S.key ? '키가 연결돼 있어요.' : '')}</p>
+  </form>`;
+}
+function viewStart() {
+  const lv = Object.entries(LEVELS).map(([v, o]) => `<label><input type="radio" name="level" value="${v}" ${S.level === v ? 'checked' : ''}><span class="chip">${o.name}</span></label>`).join('');
+  const sizes = [3, 5, 10].map(n => `<label><input type="radio" name="rounds" value="${n}" ${S.rounds === n ? 'checked' : ''}><span class="chip">${n}문제</span></label>`).join('');
+  const note = IS_FILE ? `<div class="notice"><b>지금은 파일로 열려 있어요.</b> 유튜브는 파일로 연 페이지에서 재생을 막아요(오류 153). 이 파일을 https 주소(Netlify, GitHub Pages 등)에 올려서 열어야 소리가 나요.</div>` : '';
+  return `
+  <section class="start">
+    <h1 class="hl">3초만 듣고<br>맞혀봐</h1>
+    <p class="sub">노래의 <b>랜덤한 한 부분</b>을 아주 짧게 들려줘요. 제목을 맞히면 점수! 한글로 써도, 영어로 써도 정답이에요.</p>
+    <div class="flow" role="list">
+      <div class="step s1" role="listitem"><b>랜덤 구간</b><span>곡의 어느 부분일지는 매번 달라요</span></div>
+      <div class="step s2" role="listitem"><b>짧게 듣기</b><span>${L().clip}초 동안만 재생돼요</span></div>
+      <div class="step s3" role="listitem"><b>제목 입력</b><span>한글·영어 모두 인정</span></div>
+      <div class="step s4" role="listitem"><b>정답 공개</b><span>커버와 함께 알려줘요</span></div>
+    </div>
+    <fieldset class="rounds"><legend class="sr">난이도</legend><span class="lab" aria-hidden="true">난이도</span>${lv}</fieldset>
+    <p class="cost" id="lvdesc">${esc(L().name)} — ${esc(L().desc)}</p>
+    <fieldset class="rounds"><legend class="sr">문제 수</legend><span class="lab" aria-hidden="true">문제 수</span>${sizes}</fieldset>
+    <p class="cost">문제 하나에 유튜브 검색이 1번 들어가서, 키의 하루 기본 한도로 약 ${Math.floor(10000 / 101)}문제까지 할 수 있어요.</p>
+    ${note}
+    <button class="btn big" data-act="start" ${S.key ? '' : 'disabled'}>게임 시작</button>
+    ${S.key ? '' : '<p class="msg warn">먼저 아래에 키를 연결해줘.</p>' + keyPanel()}
+  </section>`;
+}
+function meter() {
+  const n = S.order.length; let segs = '';
+  for (let i = 0; i < n; i++) segs += `<span class="seg ${i < S.r ? 'done' : i === S.r ? 'now' : ''}"></span>`;
+  return `<div class="meter"><div class="segs" aria-hidden="true">${segs}</div><span class="txt">${S.r + 1} / ${n} · 점수 <em>${S.score}</em></span></div>`;
+}
+const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+function viewPlay() {
+  const c = S.cur, s = c.song, lv = L(), left = lv.listens - c.listens, tries = MAX_TRIES - c.guesses.length;
+  if (c.status === 'loading') return `<section class="play">${meter()}<div class="skeleton" style="margin-top:20px" aria-hidden="true"><div class="a"></div><div class="col"><div class="b"></div><div class="c"></div></div></div><p class="cost" role="status">곡을 찾는 중…</p></section>`;
+  if (c.status === 'error') return `<section class="play">${meter()}<p class="msg err" role="alert">${esc(c.err)}</p><div class="actions"><button class="btn" data-act="retry">다시 시도</button><button class="btn btn-ghost" data-act="back">설정 열기</button></div></section>`;
+  const dots = Array.from({length:MAX_TRIES}, (_, i) => `<i class="${i < c.guesses.length ? 'used' : ''}"></i>`).join('');
+  const btn = `<div class="listen"><button class="play-btn ${c.playing ? 'on' : ''}" id="listenBtn" data-act="listen" ${(left <= 0 || c.playing) ? 'disabled' : ''}>${PLAY_SVG}<span>${c.playing ? '듣는 중' : c.listens ? '다시 듣기' : lv.clip + '초 듣기'}</span></button><div class="clipbar" aria-hidden="true"><i id="bar"></i></div><p class="small">남은 듣기 ${left}번 · 이번 구간은 계속 같아요</p></div>`;
+  let input = '';
+  if (!c.done) {
+    if (lv.choice) input = `<div class="choices" role="group" aria-label="보기">${c.choices.map(t => `<button class="choice" data-act="pick" data-t="${esc(t)}" ${c.wrong.includes(t) ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>`;
+    else input = `<form id="wordForm" autocomplete="off"><div class="askpill"><input id="wordIn" name="word" type="text" value="${esc(c.draft)}" placeholder="제목 (한글·영어 모두 가능)" maxlength="60" spellcheck="false" autocapitalize="off" aria-label="노래 제목"><button class="btn" type="submit">제출</button></div></form>`;
+    input += `<div class="tries"><span class="dots" role="img" aria-label="남은 기회 ${tries}번">${dots}</span><span>남은 기회 ${tries}번</span></div>`;
+    input += c.msg ? `<p class="msg ${c.msg.t}" role="status">${esc(c.msg.m)}</p>` : '<p class="msg"></p>';
+    if (c.guesses.length >= 2) input += `<p class="hint">힌트 · 제목은 ${s.t.replace(/\s/g, '').length}글자, 첫 글자는 ‘${esc(s.t[0])}’</p>`;
+  }
+  const isLast = S.r + 1 >= S.order.length;
+  const reveal = c.done ? `
+    <article class="result ${c.ok ? 'ok' : 'miss'}">
+      ${c.thumb ? `<img class="cover" src="${esc(c.thumb)}" alt="">` : '<div class="cover"></div>'}
+      <div class="rbody"><p class="said">${c.ok ? '정답!' : (c.skipped ? '건너뛰었어요' : '아쉬워요')} 이 곡은</p><h2 class="rtitle">${esc(s.t)}</h2><p class="rchan">${esc(s.a)}</p>
+      <p class="verdict">${c.ok ? '+' + c.pts + '점' : '0점'}</p>
+      <a href="https://www.youtube.com/watch?v=${esc(c.vid)}" target="_blank" rel="noopener">유튜브에서 열기</a></div>
+    </article>
+    <div class="actions"><button class="btn" data-act="next" id="nextBtn">${isLast ? '결과 보기' : '다음 문제'}</button></div>` : `<div class="actions"><button class="btn btn-ghost sm" data-act="skip" type="button">건너뛰기</button></div>`;
+  return `
+  <section class="play">
+    ${meter()}
+    <div><p class="mystery">${c.done ? esc(s.t) : '이 노래는?'}</p></div>
+    ${lv.artist ? `<p class="who">${c.done ? esc(s.a) : '가수 · ' + esc(s.a)}</p>` : (c.done ? `<p class="who">${esc(s.a)}</p>` : '')}
+    ${c.done ? '' : btn}
+    ${input}${reveal}
+  </section>`;
+}
+function viewEnd() {
+  const max = S.order.length * POINTS[0];
+  const rows = S.results.map(r => `<tr><td><span class="sn">${esc(r.song.t)}</span><span class="sa">${esc(r.song.a)}</span></td><td class="words">${r.guesses.length ? r.guesses.map(esc).join(' → ') : '건너뜀'}</td><td class="pts ${r.ok ? 'ok' : 'no'}">${r.ok ? '+' + r.pts : '0'}</td></tr>`).join('');
+  const p = S.score / max, rank = p >= .8 ? '귀가 정말 밝은 사람' : p >= .5 ? '꽤 잘 맞혔어요' : p >= .2 ? '다음엔 더 잘할 수 있어요' : '난이도를 낮춰 볼까요?';
+  return `<section class="end"><div><p class="big-score">${S.score}<small>/ ${max}점 · ${esc(L().name)}</small></p></div><p class="rank">${rank}</p>
+    <table class="tbl"><thead><tr><th>곡</th><th>내 답</th><th>점수</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="actions"><button class="btn" data-act="again">다시 하기</button><button class="btn btn-ghost" data-act="copy">${S.copied ? '복사했어요' : '결과 복사'}</button></div></section>`;
+}
+function viewSettings() {
+  const u = usage();
+  return `<section class="set"><h1 class="hl" style="font-size:clamp(2rem,5vw,3rem)">설정</h1>${keyPanel()}<p class="sub">오늘 이 게임으로 쓴 검색 단위는 <b>${u.n}</b>이에요. 하루 기본 한도는 10,000이고 문제 하나에 101이 들어가요(이 브라우저에서 센 추정치).</p><button class="btn btn-ghost" data-act="back">게임으로 돌아가기</button></section>`;
+}
+function render() {
+  $('#view').innerHTML = S.screen === 'start' ? viewStart() : S.screen === 'play' ? viewPlay() : S.screen === 'end' ? viewEnd() : viewSettings();
+  $('#gear').textContent = S.screen === 'settings' ? '닫기' : '설정';
+  const u = usage(); $('#foot').textContent = S.key ? `오늘 사용 ${u.n} / 10,000 (이 브라우저 기준 추정)` : '';
+  requestAnimationFrame(() => {
+    const w = $('#wordIn'), n = $('#nextBtn');
+    if (S.screen === 'play') { if (w) w.focus(); else if (n) n.focus(); }
+    if (S.screen === 'settings') { const k = $('#keyIn'); if (k) k.focus(); }
+  });
+}
+const announce = t => { $('#live').textContent = ''; setTimeout(() => { $('#live').textContent = t; }, 30); };
+
+/* ---------- 흐름 ---------- */
+let stopTimer = null;
+function stopAudio() { clearTimeout(stopTimer); ytState.onPlaying = null; try { player && player.pauseVideo && player.pauseVideo(); } catch (e) {} }
+async function newRound(attempt = 0) {
+  stopAudio();
+  const song = S.order[S.r];
+  applyPal(pal(song));
+  const others = shuffle(SONGS.filter(x => x.t !== song.t)).slice(0, 3).map(x => x.t);
+  S.cur = {song, status:'loading', vid:'', thumb:'', start:0, listens:0, guesses:[], done:false, ok:false, pts:0, skipped:false, msg:null, playing:false, draft:'', wrong:[], choices:shuffle(others.concat(song.t)), err:''};
+  const c = S.cur; render();
+  try {
+    const d = await yt('search', {part:'snippet', type:'video', videoEmbeddable:'true', videoCategoryId:'10', maxResults:'3', regionCode:'KR', q:song.t + ' ' + song.a + ' official audio'});
+    bump(100);
+    const it = (d.items || []).find(x => x.id && x.id.videoId);
+    if (!it) throw new Error('검색 결과가 없어');
+    const v = await yt('videos', {part:'contentDetails,status', id:it.id.videoId}); bump(1);
+    const vi = (v.items || [])[0]; const dur = vi ? isoSec(vi.contentDetails.duration) : 0;
+    if (!vi || (vi.status && vi.status.embeddable === false)) throw new Error('이 영상은 재생할 수 없어');
+    if (dur < 45) throw new Error('이 영상은 너무 짧아');
+    const th = (it.snippet.thumbnails || {});
+    c.vid = it.id.videoId; c.thumb = (th.high || th.medium || th.default || {}).url || '';
+    const lo = Math.floor(dur * .18), hi = Math.floor(dur * .72) - Math.ceil(L().clip);
+    c.start = lo + Math.floor(Math.random() * Math.max(1, hi - lo));
+    await getPlayer();
+    if (S.cur !== c) return;
+    c.status = 'ready'; render();
+  } catch (e) {
+    if (S.cur !== c) return;
+    if (attempt < 2 && /재생할|짧아|결과가 없어/.test(String(e.message))) { S.order[S.r] = (S.spare.shift() || song); return newRound(attempt + 1); }
+    c.status = 'error'; c.err = friendly(e); render();
+  }
+}
+function startGame() {
+  const pool = S.level === 'easy' ? SONGS.filter(x => EASY.includes(x.t)) : SONGS;
+  const sh = shuffle(pool); S.order = sh.slice(0, S.rounds); S.spare = sh.slice(S.rounds);
+  S.r = 0; S.score = 0; S.results = []; S.copied = false; S.screen = 'play'; newRound();
+}
+async function listen() {
+  const c = S.cur; if (!c || c.playing || c.done || c.listens >= L().listens) return;
+  c.listens++; c.playing = true; render();
+  const bar = $('#bar'); const clip = L().clip * 1000;
+  try {
+    const p = await getPlayer();
+    ytState.onError = code => { stopAudio(); c.playing = false; c.listens--; c.msg = {t:'err', m: IS_FILE || code === 153 ? '재생이 막혔어. 파일로 열었다면 https 주소로 올려서 열어줘(오류 153).' : '이 곡은 재생할 수 없어. 건너뛰기를 눌러줘. (오류 ' + code + ')'}; render(); };
+    ytState.onPlaying = () => {
+      if (bar) { bar.style.transition = 'none'; bar.style.width = '0'; void bar.offsetWidth; bar.style.transition = 'width ' + clip + 'ms linear'; bar.style.width = '100%'; }
+      stopTimer = setTimeout(() => { try { p.pauseVideo(); } catch (e) {} c.playing = false; render(); const b = $('#bar'); if (b) { b.style.transition = 'none'; b.style.width = '100%'; } }, clip);
+    };
+    p.unMute && p.unMute(); p.setVolume && p.setVolume(100);
+    p.loadVideoById({videoId:c.vid, startSeconds:c.start});
+    setTimeout(() => { if (c.playing && ytState.onPlaying) { stopAudio(); c.playing = false; c.listens--; c.msg = {t:'warn', m:'재생이 시작되지 않았어. 다시 눌러줘. (브라우저가 소리를 막았을 수 있어)'}; render(); } }, 7000);
+  } catch (e) { c.playing = false; c.listens--; c.msg = {t:'err', m:friendly(e)}; render(); }
+}
+function guess(text) {
+  const c = S.cur; if (c.done) return;
+  const w = text.trim(); if (!w) { c.msg = {t:'warn', m:'제목을 입력해줘.'}; render(); return; }
+  c.draft = '';
+  c.guesses.push(w);
+  if (isCorrect(w, c.song)) { c.done = true; c.ok = true; c.pts = POINTS[c.guesses.length - 1]; S.score += c.pts; stopAudio(); c.playing = false; announce('정답! ' + c.pts + '점'); }
+  else if (c.guesses.length >= MAX_TRIES) { c.done = true; stopAudio(); c.playing = false; announce('기회를 모두 썼어. 정답은 ' + c.song.t); }
+  else { c.msg = {t:'warn', m:'아쉬워, 다른 곡이야.'}; announce('오답. 남은 기회 ' + (MAX_TRIES - c.guesses.length) + '번'); }
+  render();
+}
+function finishRound() {
+  const c = S.cur; stopAudio();
+  S.results.push({song:c.song, guesses:c.guesses, ok:c.ok, pts:c.pts});
+  if (S.r + 1 >= S.order.length) { S.screen = 'end'; applyPal(PALS[0]); render(); window.scrollTo(0, 0); return; }
+  S.r++; newRound(); window.scrollTo(0, 0);
+}
+function copyResult() {
+  const max = S.order.length * POINTS[0];
+  const text = ['무드튠 3초 퀴즈 ' + L().name + ' ' + S.score + '/' + max + '점'].concat(S.results.map((r, i) => (i + 1) + '. ' + r.song.t + ' ' + (r.ok ? '✓' : '✗'))).join('\n');
+  const done = () => { S.copied = true; render(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => {}); 
+}
+
+/* ---------- 키 ---------- */
+function cleanKey(raw) {
+  let k = raw.trim(), note = '';
+  if (/^Alza/.test(k)) { k = 'AIza' + k.slice(4); note = ' (Alza를 AIza로 고쳤어)'; }
+  if (!k) return {err:'키를 입력해줘.'};
+  if (/^(https?:|file:)|[\\/]/.test(k)) return {err:'이건 키가 아니라 주소야. 구글 콘솔에서 키를 다시 복사해줘.'};
+  if (!/^AIza[0-9A-Za-z_-]{35}$/.test(k)) return {err:'키 모양이 달라. AIza로 시작하는 39자여야 해.'};
+  return {k, note};
+}
+async function testKey() {
+  const raw = ($('#keyIn') || {}).value || '';
+  const c = raw.trim() ? cleanKey(raw) : (S.key ? {k:S.key, note:''} : {err:'키를 입력해줘.'});
+  if (c.err) { S.keyMsg = {t:'err', m:c.err}; render(); return; }
+  S.keyMsg = {t:'warn', m:'확인 중…'}; render();
+  try { await yt('videos', {part:'id', chart:'mostPopular', maxResults:'1'}, c.k); S.keyMsg = {t:'ok', m:'정상이야.' + c.note + ' 저장을 눌러줘.'}; } catch (e) { S.keyMsg = {t:'err', m:friendly(e)}; }
+  render();
+}
+function saveKey(raw) {
+  if (!raw.trim() && S.key) { S.keyMsg = {t:'ok', m:'이미 저장된 키가 있어.'}; render(); return; }
+  const c = cleanKey(raw); if (c.err) { S.keyMsg = {t:'err', m:c.err}; render(); return; }
+  S.key = c.k; store.set(KEY_STORE, c.k); S.keyDraft = ''; S.keyMsg = {t:'ok', m:'키를 저장했어.' + c.note}; render();
+}
+
+/* ---------- 이벤트 ---------- */
+const view = $('#view');
+view.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'start') startGame();
+  else if (a === 'listen') listen();
+  else if (a === 'pick') { const c = S.cur; const t = b.dataset.t; if (t === c.song.t) guess(t); else { c.wrong.push(t); guess(t); } }
+  else if (a === 'next') finishRound();
+  else if (a === 'skip') { const c = S.cur; stopAudio(); c.playing = false; c.done = true; c.skipped = true; render(); }
+  else if (a === 'retry') newRound();
+  else if (a === 'again') { stopAudio(); S.screen = 'start'; applyPal(PALS[0]); render(); }
+  else if (a === 'copy') copyResult();
+  else if (a === 'testkey') testKey();
+  else if (a === 'clearkey') { S.key = ''; store.del(KEY_STORE); S.keyMsg = {t:'warn', m:'키를 지웠어.'}; render(); }
+  else if (a === 'back') { S.screen = S.back === 'settings' ? 'start' : S.back; if (S.screen === 'play' && S.cur && S.cur.status === 'error') newRound(); else render(); }
+});
+view.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'wordForm') guess(e.target.word.value); if (e.target.id === 'keyForm') saveKey(e.target.k.value); });
+view.addEventListener('input', e => { if (e.target.id === 'keyIn') S.keyDraft = e.target.value; if (e.target.id === 'wordIn' && S.cur) S.cur.draft = e.target.value; });
+view.addEventListener('change', e => {
+  if (e.target.name === 'level') { S.level = e.target.value; store.set('moodtune-listen:level', S.level); render(); }
+  if (e.target.name === 'rounds') { S.rounds = +e.target.value; store.set('moodtune-listen:rounds', S.rounds); render(); }
+});
+$('#gear').addEventListener('click', () => { if (S.screen === 'settings') S.screen = S.back; else { S.back = S.screen; S.screen = 'settings'; S.keyMsg = null; } render(); });
+$('#home').addEventListener('click', () => { stopAudio(); S.screen = 'start'; applyPal(PALS[0]); render(); });
+applyPal(PALS[0]); render();
+
+})();
+</script></body></html>
